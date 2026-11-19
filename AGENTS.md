@@ -22,6 +22,25 @@ Preserve all acceptance criteria:
 - **AC6:** Preserve the existing responsive desktop/mobile interface and clear availability, conflict, and validation feedback.
 
 Keep this as a frontend prototype. Do not add a backend, login, database, or saved booking creation.
+Keep all room, booking, location, and owner data fictional. Do not add real personal
+information or personally identifiable information (PII). Do not add secrets, API keys,
+credentials, or environment values; do not commit them to source or test fixtures.
+Do not configure or initiate external deployments or external hosting integrations.
+
+## Safe and prohibited commands
+
+Safe for routine inspection and verification: `git diff`, `git status`, `git log`,
+`npm test`, `npm run typecheck`, `npm run lint`, `npm run build`, and `npm run dev`
+when started and stopped as a local development process.
+
+Prohibited without a separately approved, task-specific instruction: destructive Git
+operations (such as reset or force checkout), dependency upgrades or removals,
+deployment commands, secret handling, external network publication, and edits outside
+the explicitly approved scope.
+
+Human approval is mandatory before applying patches, merging changes, creating commits,
+or accepting an implementation. Report the proposed diff and verification status first;
+do not present unrun checks as passed.
 
 ## Engineering rules (prefer pure functions and minimal changes; use at most 2 justified patterns; do not mutate booking fixtures; keep responsive desktop/mobile UI feedback)
 

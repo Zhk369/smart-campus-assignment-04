@@ -63,6 +63,20 @@ describe('checkAvailability', () => {
     );
   });
 
+  it('AC1: reports the actual non-09:00 current time in the past-time error', () => {
+    const result = checkAvailability({
+      start: 480,
+      end: 540,
+      room: makeRoom(),
+      currentTime: 8 * 60 + 15,
+    });
+
+    expect(result.verdict).toBe('unavailable');
+    expect(result.reasons).toContain(
+      'Start time must be after the current time (08:15).',
+    );
+  });
+
   it('AC1: rejects a request that starts before the current time', () => {
     const result = checkAvailability({
       start: 539,

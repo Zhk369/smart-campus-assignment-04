@@ -25,7 +25,9 @@ export function checkAvailability(req: CheckRequest): CheckResult {
     reasons.push('Start must be earlier than end, and both within 00:00–24:00.');
   }
   if (start <= currentTime) {
-    reasons.push('Start time must be after the current time (09:00).');
+    reasons.push(
+      `Start time must be after the current time (${minutesToLabel(currentTime)}).`,
+    );
   }
 
   // AC2 — max duration
