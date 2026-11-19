@@ -63,6 +63,20 @@ describe('checkAvailability', () => {
     );
   });
 
+  it('AC1: rejects a request that starts before the current time', () => {
+    const result = checkAvailability({
+      start: 539,
+      end: 600,
+      room: makeRoom(),
+      currentTime: 540,
+    });
+
+    expect(result.verdict).toBe('unavailable');
+    expect(result.reasons).toContain(
+      'Start time must be after the current time (09:00).',
+    );
+  });
+
   it('AC2: allows a booking that is exactly 120 minutes long', () => {
     const result = checkAvailability({
       start: 600,

@@ -39,7 +39,7 @@ export function checkAvailability(req: CheckRequest): CheckResult {
   }
 
   // AC4 — overlap (touching endpoints allowed: [a,b) vs [c,d) overlap iff a<d && c<b)
-  const overlaps = room.bookings.filter((b) => start < b.end && b.start < end);
+  const overlaps = findOverlappingBookings(start, end, room.bookings);
   for (const b of overlaps) {
     reasons.push(
       `Overlaps existing booking (${minutesToLabel(b.start)}–${minutesToLabel(b.end)}, ${b.owner}).`,
@@ -53,11 +53,19 @@ export function checkAvailability(req: CheckRequest): CheckResult {
   };
 }
 
+export function findOverlappingBookings(
+  start: number,
+  end: number,
+  roomBookings: Booking[],
+): Booking[] {
+  return roomBookings.filter((b) => start < b.end && b.start < end);
+}
+
 /** Overlap test without duration/current-time constraints — used by the timeline. */
 export function isBlocked(
   start: number,
   end: number,
   roomBookings: Booking[],
 ): boolean {
-  return roomBookings.some((b) => start < b.end && b.start < end);
+  return findOverlappingBookings(start, end, roomBookings).length > 0;
 }
