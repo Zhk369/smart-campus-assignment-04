@@ -1,14 +1,23 @@
 import { CheckCircle2, XCircle, Info } from 'lucide-react';
 import type { CheckResult } from '@/types';
 import { durationLabel, minutesToLabel } from '@/lib/time';
+import type { ExplanationOutput } from '@/lib/explainAvailability';
 
 interface ResultPanelProps {
   result: CheckResult | null;
   start: number | null;
   end: number | null;
+  explanation: ExplanationOutput | null;
+  onExplain: () => void;
 }
 
-export function ResultPanel({ result, start, end }: ResultPanelProps) {
+export function ResultPanel({
+  result,
+  start,
+  end,
+  explanation,
+  onExplain,
+}: ResultPanelProps) {
   if (!result) {
     return (
       <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/50 p-6 text-center">
@@ -73,6 +82,29 @@ export function ResultPanel({ result, start, end }: ResultPanelProps) {
         <p className="mt-3 text-sm text-emerald-700">
           No conflicts found — this room is free for the requested interval.
         </p>
+      )}
+
+      <button
+        type="button"
+        onClick={onExplain}
+        disabled={start == null || end == null}
+        className="mt-4 rounded-lg border border-sky-300 bg-white px-3 py-2 text-sm font-semibold text-sky-700 transition hover:bg-sky-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        Explain availability
+      </button>
+
+      {explanation && (
+        <div
+          aria-live="polite"
+          className="mt-3 rounded-lg border border-indigo-200 bg-white/80 p-4 text-sm text-slate-700"
+        >
+          <p className="font-semibold text-indigo-800">
+            {explanation.isFallback
+              ? 'Deterministic Fallback'
+              : 'AI Explanation (Mock)'}
+          </p>
+          <p className="mt-1">{explanation.explanation}</p>
+        </div>
       )}
     </div>
   );

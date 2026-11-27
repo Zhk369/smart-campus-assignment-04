@@ -1,6 +1,6 @@
 # Assignment #04 — Smart Campus Room Availability
 
-A refactored React and Vite prototype for checking room availability. It validates requested time slots and filters rooms by capacity, required equipment, and blocked status.
+A refactored React and Vite prototype for checking room availability. It validates requested time slots and filters rooms by capacity, required equipment, and blocked status. An optional mock explanation summarizes the deterministic availability result without changing it.
 
 ## Prerequisites
 

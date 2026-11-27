@@ -5,6 +5,8 @@ import { rooms, CURRENT_TIME_MIN } from '@/lib/sampleData';
 import { checkAvailability } from '@/lib/checkAvailability';
 import { filterRooms } from '@/lib/filterRooms';
 import { labelToMinutes, minutesToLabel } from '@/lib/time';
+import { explainAvailability } from '@/lib/explainAvailability';
+import type { ExplanationOutput } from '@/lib/explainAvailability';
 import { RoomCard } from '@/components/RoomCard';
 import { RoomFilters } from '@/components/RoomFilters';
 import { TimeInput } from '@/components/TimeInput';
@@ -16,6 +18,7 @@ function App() {
   const [startLabel, setStartLabel] = useState('09:30');
   const [endLabel, setEndLabel] = useState('10:30');
   const [result, setResult] = useState<CheckResult | null>(null);
+  const [explanation, setExplanation] = useState<ExplanationOutput | null>(null);
   const [capacity, setCapacity] = useState('');
   const [selectedEquipment, setSelectedEquipment] = useState<string[]>([]);
 
@@ -47,6 +50,7 @@ function App() {
         reasons: ['Enter valid times in HH:MM format (00:00–23:59).'],
         overlaps: [],
       });
+      setExplanation(null);
       return;
     }
     setResult(
@@ -57,9 +61,11 @@ function App() {
         currentTime: CURRENT_TIME_MIN,
       }),
     );
+    setExplanation(null);
   };
 
   const selectRoom = (id: string) => {
+    setExplanation(null);
     setRoomId(id);
     if (result && startMin != null && endMin != null) {
       const room = filteredRooms.find((candidate) => candidate.id === id);
@@ -78,7 +84,40 @@ function App() {
     }
   };
 
-  const clearResult = () => setResult(null);
+  const clearResult = () => {
+    setResult(null);
+    setExplanation(null);
+  };
+
+  const explainCurrentResult = () => {
+    if (!selectedRoom || !result) return;
+    if (!startLabel.trim() || !endLabel.trim()) {
+      setExplanation({
+        explanation:
+          'The room status is unavailable because the requested time is empty or malformed.',
+        isFallback: true,
+        source: 'fallback',
+      });
+      return;
+    }
+    try {
+      setExplanation(
+        explainAvailability({
+          roomLabel: selectedRoom.name,
+          startTime: startLabel,
+          endTime: endLabel,
+          isAvailable: result.verdict === 'available',
+          reasonCode: getReasonCode(result),
+        }),
+      );
+    } catch {
+      setExplanation({
+        explanation: `The room is marked ${result.verdict === 'available' ? 'available' : 'unavailable'} for this requested interval. The explanation adapter could not complete its response.`,
+        isFallback: true,
+        source: 'fallback',
+      });
+    }
+  };
 
   // Quick preset buttons
   const presets = [
@@ -89,7 +128,7 @@ function App() {
   const applyPreset = (s: string, e: string) => {
     setStartLabel(s);
     setEndLabel(e);
-    setResult(null);
+    clearResult();
   };
 
   return (
@@ -165,11 +204,11 @@ function App() {
                 endLabel={endLabel}
                 onStartChange={(v) => {
                   setStartLabel(v);
-                  setResult(null);
+                  clearResult();
                 }}
                 onEndChange={(v) => {
                   setEndLabel(v);
-                  setResult(null);
+                  clearResult();
                 }}
                 currentTimeMin={CURRENT_TIME_MIN}
               />
@@ -203,6 +242,8 @@ function App() {
               result={result}
               start={startMin}
               end={endMin}
+              explanation={explanation}
+              onExplain={explainCurrentResult}
             />
 
             {selectedRoom && (
@@ -222,6 +263,27 @@ function App() {
       </main>
     </div>
   );
+}
+
+function getReasonCode(result: CheckResult): string {
+  if (result.verdict === 'available') return 'available';
+  const reasons = result.reasons;
+  if (reasons.some((reason) => reason.startsWith('Start must be earlier'))) {
+    return 'invalid-time';
+  }
+  if (reasons.some((reason) => reason.startsWith('Start time must be after'))) {
+    return 'past-time';
+  }
+  if (reasons.some((reason) => reason.startsWith('Bookings cannot be longer'))) {
+    return 'duration-limit';
+  }
+  if (reasons.some((reason) => reason.includes('is currently blocked'))) {
+    return 'blocked-room';
+  }
+  if (reasons.some((reason) => reason.startsWith('Overlaps existing booking'))) {
+    return 'overlap';
+  }
+  return 'unavailable';
 }
 
 export default App;

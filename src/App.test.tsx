@@ -268,4 +268,68 @@ describe('room filter UI integration', () => {
       'No rooms match those filters.',
     );
   });
+
+  it('shows an optional explanation without changing the official availability result', () => {
+    render(<App />);
+
+    fireEvent.change(screen.getByLabelText(/Start time/), {
+      target: { value: '11:00' },
+    });
+    fireEvent.change(screen.getByLabelText(/End time/), {
+      target: { value: '12:00' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Check availability' }));
+    expect(screen.getByText('Available')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Explain availability' }));
+
+    expect(screen.getByText('Available')).toBeTruthy();
+    expect(screen.getByText('AI Explanation (Mock)')).toBeTruthy();
+    expect(
+      screen.getByText('The room is available for the requested interval.'),
+    ).toBeTruthy();
+  });
+
+  it('shows an overlap explanation while preserving the unavailable status', () => {
+    render(<App />);
+
+    fireEvent.change(screen.getByLabelText(/Start time/), {
+      target: { value: '10:30' },
+    });
+    fireEvent.change(screen.getByLabelText(/End time/), {
+      target: { value: '11:30' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Check availability' }));
+
+    expect(screen.getByText('Unavailable')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Explain availability' }));
+
+    expect(screen.getByText('Unavailable')).toBeTruthy();
+    expect(screen.getByText('AI Explanation (Mock)')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'The room is unavailable because the requested interval overlaps an existing booking.',
+      ),
+    ).toBeTruthy();
+  });
+
+  it('disables explanation for empty time input without crashing', () => {
+    render(<App />);
+
+    fireEvent.change(screen.getByLabelText(/Start time/), {
+      target: { value: '' },
+    });
+    fireEvent.change(screen.getByLabelText(/End time/), {
+      target: { value: '' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Check availability' }));
+
+    expect(screen.getByText('Unavailable')).toBeTruthy();
+    expect(
+      (screen.getByRole('button', {
+        name: 'Explain availability',
+      }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+  });
 });
